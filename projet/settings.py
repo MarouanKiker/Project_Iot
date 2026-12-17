@@ -12,7 +12,11 @@ load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or get_random_secret_key()
 
-DEBUG = True
+HEBERGE = os.getenv("COLDCHAIN_HOSTED") == "1"
+DEBUG = not HEBERGE
+SENSOR_KEY = os.getenv("SENSOR_KEY", "")
+SESSION_COOKIE_SECURE = HEBERGE
+CSRF_COOKIE_SECURE = HEBERGE
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,marouankiker.pythonanywhere.com").split(",")
 

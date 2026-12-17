@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from .models import Dht11, Incident, Operateur
 
 
-@override_settings(ALERTES_ACTIVES=False)
+@override_settings(ALERTES_ACTIVES=False, HEBERGE=False)
 class ColdChainTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -97,3 +97,12 @@ class ColdChainTests(TestCase):
     def test_mesure_invalide(self):
         self.assertEqual(self.client.post("/post/", {"temperature":"abc","humidity":50}).status_code, 400)
         self.assertFalse(Dht11.objects.exists())
+
+    @override_settings(HEBERGE=True, SENSOR_KEY="cle-de-test")
+    def test_capteur_heberge(self):
+        for url in ["/api/post", "/post/"]:
+            data = {"temperature": 5, "humidity": 50}
+            self.assertEqual(self.client.post(url, data).status_code, 403)
+            self.assertEqual(self.client.post(url, data, HTTP_X_SENSOR_KEY="invalide").status_code, 403)
+            self.assertEqual(self.client.post(url, data, HTTP_X_SENSOR_KEY="cle-de-test").status_code, 201)
+        self.assertEqual(Dht11.objects.count(), 2)

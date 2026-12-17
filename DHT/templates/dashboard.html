@@ -4,24 +4,45 @@
 <div class="row"><h1>Suivi du froid</h1>
   <span id="etat">{% if derniere %}Dernier relevé il y a {{ derniere.date|timesince }}{% else %}En attente du capteur{% endif %}</span>
 </div>
-<div class="cards">
-  <section class="hero">Température
-    <div class="value">{% if derniere %}{{ derniere.temperature|default_if_none:"—" }}{% else %}—{% endif %} <small>°C</small></div>
-    {% if derniere.temperature == None %}Indisponible{% elif derniere.conforme %}Conforme · 2 à 8 °C{% else %}<span class="bad">Hors plage · 2 à 8 °C</span>{% endif %}
-  </section>
-  <section>Humidité relative<div class="value">{{ derniere.humidity|default_if_none:"—" }} <small>%</small></div>Capteur DHT11</section>
+<div class="cards" id="cards" data-id="{{ derniere.id }}">
+  <button class="metric" data-key="temperature" aria-expanded="false" aria-controls="panel">
+    <span class="row">Température <span class="arrow" aria-hidden="true"></span></span>
+    <span class="value">{{ derniere.temperature|default_if_none:"—" }} <small>°C</small></span>
+    {% if derniere.temperature == None %}Indisponible{% elif derniere.conforme %}<span class="ok">Conforme</span> · 2 à 8 °C{% else %}<span class="bad">Hors plage</span> · 2 à 8 °C{% endif %}
+  </button>
+  <button class="metric" data-key="humidity" aria-expanded="false" aria-controls="panel">
+    <span class="row">Humidité relative <span class="arrow" aria-hidden="true"></span></span>
+    <span class="value">{{ derniere.humidity|default_if_none:"—" }} <small>%</small></span>
+    Capteur DHT11
+  </button>
   <section>Incidents en cours<div class="value">{{ ouverts }}</div>
     {{ clos }} clôturé{{ clos|pluralize }} {% if user.operateur %} · <a href="/incidents/">Consulter →</a>{% endif %}
   </section>
 </div>
-<section>
-  <div class="row"><h2>Évolution</h2>
-    <select aria-label="Mesure affichée" id="metric"><option value="temperature">Température</option><option value="humidity" {% if humidite %}selected{% endif %}>Humidité</option></select>
+<section id="panel" hidden>
+  <div class="row">
+    <h2 id="titre">Évolution</h2>
+    <div class="actions">
+      <button id="csv">CSV</button><button id="png">PNG</button>
+      <button id="fermer" aria-label="Fermer le graphique">✕</button>
+    </div>
   </div>
-  <canvas aria-label="Courbe des dernières mesures"></canvas>
-  <small id="legende"></small>
+  <div class="row tools">
+    <div class="actions" id="periodes">
+      <button data-hours="1">1 h</button><button data-hours="6">6 h</button>
+      <button data-hours="24">24 h</button><button data-hours="168">7 j</button>
+      <button data-hours="0">Tout</button>
+    </div>
+    <div class="actions">
+      <button id="zone">Sélectionner une zone</button>
+      <button id="reset">Réinitialiser</button>
+    </div>
+  </div>
+  <div id="graphe" role="img" aria-labelledby="titre"></div>
+  <div id="stats" aria-live="polite"></div>
+  <small id="aide">Molette pour zoomer · Déplacez les poignées sous la courbe pour isoler une période.</small>
 </section>
-<section>
+<section id="historique">
   <div class="row"><h2>Historique</h2><small>50 derniers relevés au maximum</small></div>
   <div class="scroll"><table>
     <thead><tr><th>Date et heure</th><th>Température</th><th>Humidité</th><th>État</th></tr></thead>
@@ -31,6 +52,6 @@
     {% empty %}<tr><td colspan="4">Aucun relevé.</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
-{{ courbe|json_script:"mesures" }}
-<script src="{% static 'suivi.js' %}"></script>
+<script src="{% static 'echarts/echarts.min.js' %}" defer></script>
+<script src="{% static 'suivi.js' %}?v=2" defer></script>
 {% endblock %}

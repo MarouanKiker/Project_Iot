@@ -15,8 +15,6 @@ def dashboard(request):
     mesures = Dht11.objects.order_by("-date", "-id")
     return render(request, "dashboard.html", {
         **compteurs(), "derniere": mesures.first(), "historique": mesures[:50],
-        "courbe": list(mesures.values("id", "temperature", "humidity", "date")[:60])[::-1],
-        "humidite": request.path == "/graph_hum/",
     })
 
 
