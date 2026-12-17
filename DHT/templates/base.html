@@ -1,0 +1,32 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cold Chain · Surveillance</title>
+  <link rel="stylesheet" href="{% static 'cold.css' %}">
+  <script>document.documentElement.classList.toggle('dark', localStorage.theme === 'dark')</script>
+</head>
+<body>
+<header><nav>
+  <strong><b>❄</b> Cold Chain</strong>
+  {% if user.is_authenticated %}
+    <a href="/" {% if request.path != '/incidents/' %}aria-current="page"{% endif %}>Suivi</a>
+    {% if user.operateur %}<a href="/incidents/" {% if request.path == '/incidents/' %}aria-current="page"{% endif %}>Incidents</a>{% endif %}
+    {% if user.is_staff %}<a href="/admin/">Administration</a>{% endif %}
+  {% endif %}
+  <button class="light" title="Changer de thème" onclick="localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light'">◐</button>
+  {% if user.is_authenticated %}
+    <form method="post" action="/logout/">{% csrf_token %}<button class="light">Déconnexion</button></form>
+  {% endif %}
+</nav></header>
+<main>
+{% if user.is_authenticated %}
+  <div class="row meta"><span>LABORATOIRE &nbsp; / &nbsp; FRIGO 01</span>
+    <span>{{ user.get_full_name|default:user.username }} · {{ user.operateur.get_role_display|default:"Compte Django" }}</span>
+  </div>
+{% endif %}
+{% block contenu %}{% endblock %}
+</main>
+</body></html>

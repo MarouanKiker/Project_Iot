@@ -4,25 +4,17 @@ Django settings for projet project.
 
 import os
 from pathlib import Path
+from django.core.management.utils import get_random_secret_key
 from dotenv import load_dotenv
 
-# Charger les variables depuis le fichier .env
-load_dotenv(BASE_DIR if False else Path(__file__).resolve().parent.parent / '.env')
-
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Recharger après avoir défini BASE_DIR
 load_dotenv(BASE_DIR / '.env')
 
-# ── Sécurité ─────────────────────────────────────────────────
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    'django-insecure-rh=7mf@_efkc&u3gt)b8$%7^@p*06zt-=!2j%ye(ykkqtsb94'
-)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or get_random_secret_key()
 
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,marouankiker.pythonanywhere.com").split(",")
 
 
 # ── Applications installées ───────────────────────────────────
@@ -86,12 +78,12 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 # ── Internationalisation ──────────────────────────────────────
-LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+LANGUAGE_CODE = 'fr-fr'
+TIME_ZONE = 'Africa/Casablanca'
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
@@ -105,8 +97,13 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 
 # ── Configuration Alertes Cold Chain ─────────────────────────
 ALERT_EMAIL_RECIPIENT = os.environ.get("ALERT_EMAIL_RECIPIENT", "")
-TEMP_ALERT_THRESHOLD  = float(os.environ.get("TEMP_ALERT_THRESHOLD", 28))
 
 # ── Configuration Telegram ────────────────────────────────────
 TELEGRAM_TOKEN   = os.environ.get("TELEGRAM_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "login"
+ALERTES_ACTIVES = os.getenv("ALERTES_ACTIVES") == "1"
+EMAIL_TIMEOUT = 5

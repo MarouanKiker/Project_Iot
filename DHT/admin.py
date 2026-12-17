@@ -1,26 +1,19 @@
 from django.contrib import admin
-from .models import Dht11, Operateur, Incident
+from .models import Dht11, Incident, Operateur
 
 
 @admin.register(Dht11)
-class Dht11Admin(admin.ModelAdmin):
-    list_display = ('id', 'temperature', 'humidity', 'date')
-    list_filter = ('date',)
-    ordering = ('-date',)
-    search_fields = ('id',)
+class MesureAdmin(admin.ModelAdmin):
+    list_display = ("id", "temperature", "humidity", "date")
+    ordering = ("-date",)
 
 
 @admin.register(Operateur)
 class OperateurAdmin(admin.ModelAdmin):
-    list_display = ('id', 'nom', 'adresse', 'tel')
-    search_fields = ('nom', 'adresse', 'tel')
-    ordering = ('nom',)
+    list_display = ("user", "role", "telephone")
 
 
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
-    list_display = ('id', 'date', 'temperature', 'status', 'operateur', 'description')
-    list_filter = ('status', 'date')
-    search_fields = ('description', 'operateur__nom')
-    ordering = ('-date',)
-    autocomplete_fields = ('operateur',)
+    list_display = ("id", "debut", "fin", "temperature_min", "temperature_max", "ack1", "ack2", "ack3")
+    list_filter = ("en_cours",)

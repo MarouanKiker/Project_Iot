@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block contenu %}
+<section class="login">
+  <small>FRIGO 01 · ACCÈS AU SUIVI</small>
+  <h1>Connexion</h1>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button>Se connecter</button></form>
+</section>
+{% endblock %}

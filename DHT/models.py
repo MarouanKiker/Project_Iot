@@ -1,59 +1,50 @@
+from django.conf import settings
 from django.db import models
 
 
 class Dht11(models.Model):
-    temperature = models.FloatField()
+    temperature = models.FloatField(null=True)
     humidity = models.FloatField()
     date = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"Mesure #{self.id} : {self.temperature}°C - {self.humidity}% ({self.date.strftime('%d/%m/%Y %H:%M')})"
+    @property
+    def conforme(self):
+        return self.temperature is not None and 2 <= self.temperature <= 8
 
 
 class Operateur(models.Model):
-    nom = models.CharField(max_length=100, verbose_name="Nom complet")
-    adresse = models.CharField(max_length=255, verbose_name="Adresse")
-    tel = models.CharField(max_length=30, verbose_name="Téléphone")
+    class Role(models.TextChoices):
+        TECH = "TECH", "Technical Fridge Manager"
+        MANAGER = "MANAGER", "Fridge Manager"
+        CEO = "CEO", "CEO"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    role = models.CharField(max_length=10, choices=Role.choices, unique=True)
+    telephone = models.CharField(max_length=25)
+    token_telegram = models.CharField(max_length=200, blank=True)
+    chat_id_telegram = models.CharField(max_length=50, blank=True)
 
     def __str__(self):
-        return f"{self.nom} ({self.tel})"
-
-    class Meta:
-        verbose_name = "Opérateur"
-        verbose_name_plural = "Opérateurs"
+        return self.user.username
 
 
 class Incident(models.Model):
-    STATUS_CHOICES = [
-        ('Ouvert', 'Ouvert'),
-        ('En cours', 'En cours'),
-        ('Résolu', 'Résolu'),
-    ]
+    debut = models.DateTimeField()
+    fin = models.DateTimeField(null=True, blank=True)
+    en_cours = models.BooleanField(default=True)
+    temperature_min = models.FloatField()
+    temperature_max = models.FloatField()
+    duree = models.DurationField(null=True, blank=True)
+    ack1 = models.BooleanField(default=False)
+    ack2 = models.BooleanField(default=False)
+    ack3 = models.BooleanField(default=False)
+    message1 = models.TextField(blank=True)
+    message2 = models.TextField(blank=True)
+    message3 = models.TextField(blank=True)
 
-    date = models.DateTimeField(auto_now_add=True, verbose_name="Date & Heure")
-    temperature = models.FloatField(null=True, blank=True, verbose_name="Température relevée (°C)")
-    description = models.TextField(verbose_name="Description de l'incident")
-    operateur = models.ForeignKey(
-        Operateur,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="incidents",
-        verbose_name="Opérateur assigné"
-    )
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Ouvert', verbose_name="Statut")
-    dht = models.ForeignKey(
-        Dht11,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="incidents",
-        verbose_name="Mesure associée"
-    )
-
-    def __str__(self):
-        return f"Incident #{self.id} - {self.status} ({self.date.strftime('%d/%m/%Y %H:%M')})"
-
-    class Meta:
-        verbose_name = "Incident"
-        verbose_name_plural = "Incidents"
+    def cloturer(self, instant):
+        if self.en_cours:
+            self.fin = instant
+            self.duree = instant - self.debut
+            self.en_cours = False
+            self.save()

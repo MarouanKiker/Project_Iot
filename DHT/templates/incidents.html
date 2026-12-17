@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block contenu %}
+<h1>Incidents</h1>
+<p>{{ ouverts }} en cours · {{ clos }} clôturé{{ clos|pluralize }}</p>
+{% for i in incidents %}
+<section>
+  <div class="scroll"><table>
+    <thead><tr><th>Incident</th><th>État</th><th>Début</th><th>Fin</th><th>Durée</th><th>Min.</th><th>Max.</th></tr></thead>
+    <tbody><tr><td><strong>#{{ i.pk }}</strong></td>
+      <td>{% if i.en_cours %}<span class="bad">En cours</span>{% else %}<span class="ok">Clôturé</span>{% endif %}</td>
+      <td>{{ i.debut|date:"d/m/Y H:i:s" }}</td><td>{{ i.fin|date:"d/m/Y H:i:s"|default:"—" }}</td>
+      <td>{{ i.duree|default_if_none:"—" }}</td><td>{{ i.temperature_min }} °C</td><td>{{ i.temperature_max }} °C</td>
+    </tr></tbody>
+  </table></div>
+  <table>
+    <thead><tr><th>Rôle</th><th>ACK</th><th>Commentaire</th></tr></thead>
+    <tbody>
+      <tr><td>TECH</td><td>{{ i.ack1|yesno:"Oui,Non" }}</td><td>{{ i.message1|default:"—" }}</td></tr>
+      <tr><td>MANAGER</td><td>{{ i.ack2|yesno:"Oui,Non" }}</td><td>{{ i.message2|default:"—" }}</td></tr>
+      <tr><td>CEO</td><td>{{ i.ack3|yesno:"Oui,Non" }}</td><td>{{ i.message3|default:"—" }}</td></tr>
+    </tbody>
+  </table>
+  {% with role=user.operateur.role %}
+  {% if role == "TECH" and not i.ack1 or role == "MANAGER" and not i.ack2 or role == "CEO" and not i.ack3 %}
+    <form class="row ack" method="post" action="{% url 'ack' i.pk %}">
+      {% csrf_token %}<input name="message" aria-label="Commentaire" placeholder="Votre intervention (facultatif)">
+      <button>Acquitter</button>
+    </form>
+  {% endif %}
+  {% endwith %}
+</section>
+{% empty %}<section>Aucun incident enregistré.</section>{% endfor %}
+{% endblock %}
