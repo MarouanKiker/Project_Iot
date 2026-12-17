@@ -32,3 +32,6 @@ desktop.ini
 
 # Zip de sauvegarde
 *.zip
+
+# Configuration Arduino privée
+secrets.h

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard DHT11 + LED (MQTT)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #fb7185;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 16px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .val {
+      font-size: 2.3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .val-temp { color: var(--red); }
+    .val-hum { color: var(--blue); }
+    .val-dt { font-size: 1.15rem; font-weight: 600; margin-top: 10px; }
+    .led-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .led-actions { display: flex; gap: 10px; align-items: center; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-on { background: var(--green); }
+    .btn-off { background: var(--danger); }
+    #led_status { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .table-title {
+      margin: 0;
+      padding: 14px 20px;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 10px 18px;
+      text-align: left;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      font-size: 0.9rem;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Dashboard DHT11 &amp; LED (MQTT)</h1>
+      </div>
+      <div class="badge-live">
+        <span class="dot"></span>
+        Actualisation auto : 2 s
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Température</h3>
+        <div class="val val-temp" id="temp">--</div>
+      </div>
+      <div class="card">
+        <h3>Humidité</h3>
+        <div class="val val-hum" id="hum">--</div>
+      </div>
+      <div class="card">
+        <h3>Dernière mesure</h3>
+        <div class="val-dt" id="dt">--</div>
+      </div>
+    </div>
+
+    <div class="led-panel">
+      <div>
+        <strong style="display:block; margin-bottom:4px;">Commande LED (via MQTT)</strong>
+        <p id="led_status">Prêt (topic : devices/esp8266-001/cmd/led)</p>
+      </div>
+      <div class="led-actions">
+        <button class="btn-on" onclick="sendLed('ON')">LED ON</button>
+        <button class="btn-off" onclick="sendLed('OFF')">LED OFF</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <h3 class="table-title">Dernières mesures (50 max)</h3>
+      <table>
+        <thead>
+          <tr><th>Date &amp; Heure</th><th>Température (°C)</th><th>Humidité (%)</th></tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="3" style="color: var(--muted);">Chargement...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function refresh() {
+      try {
+        const r = await fetch("/api/dht/json/");
+        const data = await r.json();
+
+        if (data.latest) {
+          document.getElementById("temp").textContent = Number(data.latest.temp).toFixed(1) + " °C";
+          document.getElementById("hum").textContent = Number(data.latest.hum).toFixed(1) + " %";
+          document.getElementById("dt").textContent = data.latest.dt;
+        }
+
+        const tbody = document.getElementById("rows");
+        tbody.innerHTML = "";
+        data.last.forEach((x) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${x.dt}</td><td>${Number(x.temp).toFixed(1)} °C</td><td>${Number(x.hum).toFixed(1)} %</td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error("Erreur rafraîchissement :", e);
+      }
+    }
+
+    async function sendLed(cmd) {
+      const statusEl = document.getElementById("led_status");
+      try {
+        const response = await fetch(`/api/led/?cmd=${cmd}`);
+        const data = await response.json();
+        if (data.status === "ok") {
+          statusEl.textContent = "Commande envoyée : LED " + data.cmd;
+          statusEl.style.color = data.cmd === "ON" ? "#34d399" : "#fb7185";
+        } else {
+          statusEl.textContent = "Erreur d'envoi : " + (data.message || "inconnue");
+          statusEl.style.color = "#fb7185";
+        }
+      } catch (e) {
+        statusEl.textContent = "Erreur réseau vers Django";
+        statusEl.style.color = "#fb7185";
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

@@ -8,10 +8,11 @@
 #include <ESP8266HTTPClient.h>
 #include <WiFiClient.h>
 #include <DHT.h>
+#include "secrets.h"  // fichier contenant WIFI_SSID et WIFI_PASSWORD
 
 // ── Configuration Wi-Fi ──────────────────────────────────────
-const char* WIFI_SSID     = "Et@ehei";       
-const char* WIFI_PASSWORD = "eheio2023"; 
+const char* WIFI_SSID     = WIFI_SSID;       
+const char* WIFI_PASSWORD = WIFI_PASSWORD; 
 
 // ── Configuration serveur ────────────────────────────────────
 const char* SERVER_URL = "http://marouankiker.pythonanywhere.com/post/";
